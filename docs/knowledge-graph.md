@@ -214,6 +214,11 @@ All page data flows through this module. Key functions:
 - `buildSearchHaystack()` — full-text search index
 - `filtersFromSearchParams()` — URL state persistence
 
+### `collection-export.ts` — shareable collection export
+- `toExportRows()` — flattens `CollectionViewItem[]` to name / distillery / age / ABV / rating rows (sorted by name)
+- `toCsv()` — CSV with UTF-8 BOM; `toShareText()` — plain-text list for chat/email
+- Client-side only: `CollectionBrowser`'s **Export** menu exports exactly the bottles in view (search + status + filters); no API route
+
 ### `tags.ts` — tag utilities
 - Constants: `PEAT_TAGS`, `RECOGNIZED_CASK_STYLE_TAGS`
 - Classifiers: `isNas()`, `isChillFiltered()`, `isNaturalColour()`, `isLimited()`, `isIndependentBottler()`
@@ -576,6 +581,7 @@ EUR_TO_ZAR
 | `auth.test.ts` | Auth / session logic |
 | `bottle-detail.test.ts` | Field suggestions |
 | `collection-filters.test.ts` | Filter application |
+| `collection-export.test.ts` | Export rows, CSV escaping, share text |
 | `flavor-profile-repository.test.ts` | Pillar scoring |
 | `logic.test.ts` | Miscellaneous logic |
 | `middleware.test.ts` | Access control |
