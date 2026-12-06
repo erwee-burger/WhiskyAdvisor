@@ -7,6 +7,7 @@ import { CollectionCard } from "@/components/collection-card";
 import { CollectionListView } from "@/components/collection-list-view";
 import { MultiSelectCombobox } from "@/components/multi-select-combobox";
 import { applyFilters, buildSearchHaystack, DEFAULT_FILTERS, filtersFromSearchParams } from "@/lib/collection-filters";
+import { toCsv, toExportRows, toShareText } from "@/lib/collection-export";
 import type { CollectionFilters } from "@/lib/collection-filters";
 import type { CollectionViewItem } from "@/lib/types";
 
@@ -36,6 +37,8 @@ export function CollectionBrowser({ collection }: { collection: CollectionViewIt
     searchParams.get("view") === "list" ? "list" : "grid"
   );
   const [filterOpen, setFilterOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
   const [lighting, setLighting] = useState<LightingMode>(() => {
     if (typeof window !== "undefined") {
       return (localStorage.getItem("collection-lighting") as LightingMode) ?? "bar-glow";
@@ -155,6 +158,43 @@ export function CollectionBrowser({ collection }: { collection: CollectionViewIt
     return applyFilters(statusFiltered, filters);
   }, [collection, query, status, filters]);
 
+  useEffect(() => {
+    if (!exportNotice) return;
+    const timer = setTimeout(() => setExportNotice(null), 4000);
+    return () => clearTimeout(timer);
+  }, [exportNotice]);
+
+  function downloadCsv() {
+    const blob = new Blob([toCsv(toExportRows(visible))], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `whisky-collection-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setExportOpen(false);
+  }
+
+  async function copyList() {
+    const text = toShareText(toExportRows(visible));
+    try {
+      if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
+        await navigator.share({ title: "My whisky collection", text });
+        setExportNotice(null);
+      } else {
+        await navigator.clipboard.writeText(text);
+        setExportNotice(`Copied ${visible.length} bottles to clipboard.`);
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        setExportNotice("Could not copy the list. Try Download CSV instead.");
+      }
+    }
+    setExportOpen(false);
+  }
+
   const rows = useMemo(() => {
     const chunkSize = 5;
     const output: CollectionViewItem[][] = [];
@@ -211,13 +251,38 @@ export function CollectionBrowser({ collection }: { collection: CollectionViewIt
             </button>
           </div>
         </div>
-        <button
-          className={`filter-toggle-btn${activeFilterCount > 0 ? " filter-toggle-btn-active" : ""}`}
-          onClick={() => setFilterOpen((prev) => !prev)}
-          type="button"
-        >
-          Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
-        </button>
+        <div className="shelf-actions">
+          <button
+            className={`filter-toggle-btn${activeFilterCount > 0 ? " filter-toggle-btn-active" : ""}`}
+            onClick={() => setFilterOpen((prev) => !prev)}
+            type="button"
+          >
+            Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+          </button>
+          <div className="export-menu">
+            <button
+              aria-expanded={exportOpen}
+              aria-haspopup="menu"
+              className="filter-toggle-btn"
+              disabled={visible.length === 0}
+              onClick={() => setExportOpen((prev) => !prev)}
+              title="Export the bottles currently in view"
+              type="button"
+            >
+              Export ({visible.length})
+            </button>
+            {exportOpen && (
+              <div className="export-menu-popover" role="menu">
+                <button onClick={copyList} role="menuitem" type="button">
+                  Share / copy list
+                </button>
+                <button onClick={downloadCsv} role="menuitem" type="button">
+                  Download CSV
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       {filterOpen && (
@@ -427,6 +492,12 @@ export function CollectionBrowser({ collection }: { collection: CollectionViewIt
           >
             Clear all
           </button>
+        </div>
+      )}
+
+      {exportNotice && (
+        <div className="status-note status-note-success" role="status">
+          {exportNotice}
         </div>
       )}
 

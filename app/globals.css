@@ -4996,3 +4996,54 @@ td {
     justify-content: center;
   }
 }
+
+/* ── Collection export menu ───────────────────────────────────────────────── */
+.export-menu {
+  position: relative;
+}
+
+/* Lift the toolbar above the caption row and filter panel while the menu is open. */
+.shelf-toolbar:has(.export-menu-popover) {
+  z-index: 3;
+}
+
+.export-menu .filter-toggle-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.export-menu-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: rgba(8, 5, 4, 0.96);
+}
+
+.export-menu-popover button {
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.export-menu-popover button:hover,
+.export-menu-popover button:focus-visible {
+  background: rgba(231, 191, 116, 0.12);
+  color: var(--accent);
+}
+
+.shelf-actions {
+  display: flex;
+  gap: 10px;
+}
